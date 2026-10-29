@@ -193,11 +193,11 @@ def collect_dispatched_commands(root):
     # Runtime string checks (customFlagCommands plus inline name == "..." tests).
     commands.update(extract_runtime_commands(extract_path))
 
-    # Render-kind commands (`@b`, `@strong`, `@c`, `@p`): the default branch
+    # Render-kind commands (`@b`, `@c`, `@p`): the default branch
     # in visitInlineCommand routes them by Clang's render kind, so there is
     # no `KCI_` constant or string literal to grep. Hard-coded here because
     # walking CommandTraits at script time would require building Clang.
-    commands.update({"b", "strong", "c", "p"})
+    commands.update({"b", "c", "p"})
 
     # Clang aliases without their own KCI_ identifier: `@sa` aliases `@see`
     # and `@arg` aliases `@li`. Clang routes both to the aliased command's

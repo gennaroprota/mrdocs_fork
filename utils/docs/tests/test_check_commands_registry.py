@@ -58,7 +58,7 @@ bool f() { return name == "a"; }
 
 # Commands the checker adds without reading the source.
 BUILTIN_SYNTAXES = [
-    "@b", "@strong", "@c", "@p", "@sa", "@arg", "@htmlonly", "@xmlonly",
+    "@b", "@c", "@p", "@sa", "@arg", "@htmlonly", "@xmlonly",
     "@latexonly", "@docbookonly", "@manonly", "@rtfonly",
 ]
 

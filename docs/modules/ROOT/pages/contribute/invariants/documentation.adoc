@@ -108,6 +108,7 @@ xref:contribute/workflow.adoc#build-docs[Development Setup]
 `docs/modules/ROOT/partials/commands-registry.json` documents every command of the doc-comment parser.
 It has an entry for each node type declared in the `.inc` files under `include/mrdocs/Metadata/DocComment`, and for each command the parser dispatches.
 It documents no command that the parser ignores.
+The command tables of xref:commands/doxygen.adoc[Doxygen Compatibility] agree with the parser, too: a row is marked `Supported` or `MrDocs only` exactly when the parser handles its commands, apart from `@n`, which has no effect. The comment at the top of that page describes the row format.
 An entry names its node by the AST class, so `INFO(Paragraph)` in a block file is `ParagraphBlock`.
 
 Every entry has a description, a syntax and a partial, and every entry not marked `planned` has examples that resolve to golden fixtures.
@@ -130,6 +131,8 @@ Check 4: example fixtures exist (source and golden output)...
   OK (38 entries, 0 missing)
 Check 5: registry syntaxes name parser-dispatched commands...
   OK (38 entries, 0 undispatched)
+Check 6: Doxygen page rows match the parser-dispatched commands...
+  OK (67 rows, 0 mismatches)
 
 FAILED: 1 issue(s) found
 ----
@@ -143,7 +146,7 @@ An entry for a node the parser does not produce yet carries `"planned": true` an
 .Guard
 [NOTE]
 ====
-`utils/docs/check_commands_registry.py` runs as the `commands-registry` guard of `lint.py` and reads source files only. It runs five checks, lists every issue each one finds, then ends with `PASSED: all checks passed` or a line like `FAILED: 1 issue(s) found`. Its unit tests are in `utils/docs/tests/`.
+`utils/docs/check_commands_registry.py` runs as the `commands-registry` guard of `lint.py` and reads source files only. It runs six checks, lists every issue each one finds, then ends with `PASSED: all checks passed` or a line like `FAILED: 1 issue(s) found`. Its unit tests are in `utils/docs/tests/`.
 ====
 
 [#documented]

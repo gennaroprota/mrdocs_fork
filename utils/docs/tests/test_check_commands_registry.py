@@ -38,6 +38,7 @@ FLAG_INC = "include/mrdocs/Metadata/DocComment/FlagCommands.inc"
 EXTRACT = "src/mrdocs/AST/ExtractDocComment.cpp"
 PARSE_INLINES = "src/mrdocs/Metadata/Finalizers/DocComment/parseInlines.hpp"
 REGISTRY = "docs/modules/ROOT/partials/commands-registry.json"
+PAGE = "docs/modules/ROOT/pages/commands/doxygen.adoc"
 SNIPPETS = "tests/golden/fixtures/snippets"
 
 EXTRACT_CPP = """\
@@ -62,6 +63,20 @@ BUILTIN_SYNTAXES = [
     "@param", "@tparam", "@verbatim", "@b", "@c", "@p", "@htmlonly",
     "@xmlonly", "@latexonly", "@docbookonly", "@manonly", "@rtfonly",
 ]
+
+
+def page_row(commands, status):
+    spans = ", ".join(f"`{c}`" for c in commands)
+    return f"|{spans}\n|{status}\n|The effect.\n|\n\n"
+
+
+def good_page():
+    return (
+        "= Doxygen Compatibility\n\n|===\n|Command |Status |Effect |More\n\n"
+        + page_row(["@brief", "@functor"] + BUILTIN_SYNTAXES, "Supported")
+        + page_row(["@tip", "@seebelow"], "MrDocs only")
+        + page_row(["@cond ... @endcond"], "Not supported")
+        + "|===\n")
 
 
 def entry(node_type, heading, slug, syntaxes, **extra):
@@ -107,6 +122,7 @@ class RegistryCheckTest(unittest.TestCase):
         self.write(FLAG_INC, "INFO(SeeBelow)\n")
         self.write(EXTRACT, EXTRACT_CPP)
         self.write(PARSE_INLINES, PARSE_INLINES_HPP)
+        self.write(PAGE, good_page())
         self.registry = good_registry()
         self.save_registry()
         for slug in ("paragraph", "emph"):
@@ -274,6 +290,54 @@ class RegistryCheckTest(unittest.TestCase):
         code, out = self.run_main()
         self.assertEqual(code, 1)
         self.assertIn("FAILED: 1 issue(s) found", out)
+
+    def page_errors(self, page):
+        self.write(PAGE, page)
+        dispatched, _ = checker.collect_dispatched_commands(str(self.root))
+        errors, _ = checker.check_page_matches_parser(
+            dispatched, str(self.root))
+        return errors
+
+    def test_check6_dispatched_command_without_row(self):
+        errors = self.page_errors(good_page().replace("`@brief`, ", ""))
+        self.assertEqual(
+            errors,
+            ["  Parser-dispatched command '@brief' has no Supported or "
+             f"MrDocs only row in {PAGE}"])
+        code, out = self.run_main()
+        self.assertEqual(code, 1)
+        self.assertIn("FAILED: 1 issue(s) found", out)
+
+    def test_check6_status_contradicts_parser(self):
+        errors = self.page_errors(
+            good_page().replace("|Not supported", "|Supported"))
+        self.assertEqual(len(errors), 1)
+        self.assertIn("names '@cond', which the parser does not dispatch",
+                      errors[0])
+        errors = self.page_errors(
+            good_page().replace("|MrDocs only", "|Not supported"))
+        self.assertEqual(len(errors), 4)
+        self.assertIn("names '@tip', which the parser dispatches", errors[0])
+
+    def test_check6_unknown_status(self):
+        errors = self.page_errors(
+            good_page().replace("|Not supported", "|Unsupported"))
+        self.assertEqual(len(errors), 1)
+        self.assertIn("unknown status 'Unsupported'", errors[0])
+
+    def test_check6_malformed_table(self):
+        errors = self.page_errors(
+            good_page().replace("|The effect.\n", "|The\neffect.\n", 1))
+        self.assertEqual(len(errors), 1)
+        self.assertIn("a cell must sit on one line", errors[0])
+
+    def test_check6_missing_page(self):
+        (self.root / PAGE).unlink()
+        dispatched, _ = checker.collect_dispatched_commands(str(self.root))
+        errors, rows = checker.check_page_matches_parser(
+            dispatched, str(self.root))
+        self.assertEqual(errors, [f"  {PAGE} does not exist"])
+        self.assertEqual(rows, 0)
 
 
 if __name__ == "__main__":
